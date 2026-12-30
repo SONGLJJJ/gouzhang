@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+*.log
+*.csv
+*.tsv
+*.xls
+*.xlsx
+.DS_Store
+Thumbs.db
+.wrangler/
+.openai/

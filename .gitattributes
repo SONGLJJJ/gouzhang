@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+docs/assets/* linguist-generated=true
+docs/lab.html linguist-generated=true

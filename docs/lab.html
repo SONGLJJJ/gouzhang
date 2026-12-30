@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Three small experiments in matching orders, payments and deposits. Explore what a balance can prove. 三组虚构账目，看看数字能证明什么。"
+    />
+    <meta name="author" content="Erjiu" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>When the total lies · Erjiu</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #102940;
+        --muted: #496276;
+        --blue: #124ac3;
+        --line: #c9d4de;
+        --soft: #edf4ff;
+        --sun: #ffdf69;
+        --paper: #fff;
+        --green: #126045;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f7;
+        color: var(--ink);
+        font:
+          1rem/1.52 system-ui,
+          -apple-system,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main,
+      header,
+      footer {
+        max-width: 69rem;
+        margin: auto;
+        padding-inline: clamp(0.8rem, 4vw, 2.6rem);
+      }
+      header,
+      footer,
+      .titlebar,
+      .gap,
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-block: 1rem 0.45rem;
+      }
+      header strong {
+        font-size: 1.04rem;
+        letter-spacing: -0.02em;
+      }
+      header span {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2rem, 7.55vw, 4.85rem);
+        line-height: 1.07;
+        letter-spacing: -0.058em;
+        margin-top: clamp(1rem, 4.2vh, 2.5rem);
+        font-weight: 750;
+        text-wrap: balance;
+      }
+      html:lang(zh) h1 {
+        letter-spacing: -0.045em;
+        font-size: clamp(1.84rem, 8.25vw, 4.45rem);
+      }
+      #lead {
+        margin: 0.68rem 0 1.35rem;
+        color: var(--muted);
+        max-width: 48rem;
+        text-wrap: pretty;
+        font-size: clamp(0.98rem, 1.9vw, 1.14rem);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        padding: 0.5rem 0.7rem;
+        border: 0;
+        cursor: pointer;
+        border-radius: 0.42rem;
+        min-height: 2.8rem;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.45;
+      }
+      #lang {
+        border: 1px solid #9bafbf;
+        font-weight: 600;
+        min-width: 5rem;
+      }
+      .cases {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border-bottom: 1px solid var(--line);
+      }
+      .cases button {
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        line-height: 1.25;
+        font-size: clamp(0.86rem, 2.35vw, 1rem);
+        padding: 0.68rem 0.18rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .cases button[aria-pressed='true'] {
+        border-bottom-color: var(--blue);
+        color: var(--blue);
+      }
+      .cases button.done::before {
+        content: '✓ ';
+        color: var(--green);
+      }
+      article {
+        background: var(--paper);
+        padding: clamp(1rem, 3.3vw, 2.05rem);
+        border-radius: 0 0 0.8rem 0.8rem;
+        box-shadow: 0 0.3rem 1.8rem #0f284009;
+      }
+      .cols {
+        display: grid;
+        gap: 1.38rem;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      h2 {
+        font-size: clamp(1.4rem, 3.25vw, 2rem);
+        line-height: 1.17;
+        letter-spacing: -0.036em;
+        font-weight: 690;
+        scroll-margin-top: 0.9rem;
+        outline: none;
+      }
+      h3 {
+        font-size: 1.12rem;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+      }
+      #context {
+        margin-top: 0.65rem;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .sheets {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(0.65rem, 3vw, 1.9rem);
+        margin-top: 1.38rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: clamp(0.88rem, 3.3vw, 1.02rem);
+        line-height: 1.35;
+      }
+      caption {
+        text-align: left;
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-weight: 650;
+        padding-bottom: 0.46rem;
+      }
+      th,
+      td {
+        padding: 0.62rem 0.15rem;
+        border-top: 1px solid var(--line);
+        text-align: left;
+        vertical-align: middle;
+      }
+      th {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      td {
+        text-align: right;
+        white-space: nowrap;
+        font-weight: 590;
+      }
+      tfoot th,
+      tfoot td {
+        border-top: 2px solid;
+        padding-block: 0.72rem;
+        font-weight: 750;
+      }
+      tbody tr.changed {
+        background: #fff3c7;
+      }
+      .gap {
+        margin-top: 0.15rem;
+        padding: 0.56rem 0.76rem;
+        border-radius: 0.33rem;
+        background: var(--soft);
+        font-size: 0.94rem;
+        font-weight: 600;
+      }
+      .gap output {
+        font-size: 1.35rem;
+        color: var(--blue);
+        font-weight: 740;
+      }
+      #options {
+        display: grid;
+        gap: 0.54rem;
+        margin-top: 0.88rem;
+      }
+      #options button {
+        border: 1px solid #b7c6d4;
+        padding: 0.74rem;
+        display: flex;
+        align-items: center;
+        text-align: left;
+        gap: 0.82rem;
+        line-height: 1.35;
+        min-height: 3.32rem;
+        font-size: 0.97rem;
+      }
+      #options button::before {
+        content: attr(data-letter);
+        display: grid;
+        place-items: center;
+        flex: 0 0 1.6rem;
+        height: 1.6rem;
+        border-radius: 50%;
+        background: #edf2f6;
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 650;
+      }
+      #options button[aria-pressed='true'] {
+        background: var(--soft);
+        border-color: var(--blue);
+        box-shadow: inset 0 0 0 1px var(--blue);
+      }
+      #options button[aria-pressed='true']::before {
+        background: var(--blue);
+        color: #fff;
+      }
+      #feedback {
+        margin-top: 1rem;
+        scroll-margin: 1rem;
+      }
+      #result {
+        background: linear-gradient(transparent 56%, var(--sun) 56%);
+        display: inline;
+        font-weight: 740;
+      }
+      #why {
+        margin-top: 0.35rem;
+      }
+      #test {
+        margin-top: 1.6rem;
+        border-top: 1px solid var(--line);
+        padding-top: 1.38rem;
+      }
+      #test p {
+        max-width: 47rem;
+      }
+      #evidence {
+        margin: 0.44rem 0 0.83rem;
+      }
+      #counterfactual {
+        color: var(--muted);
+        font-size: 0.91rem;
+      }
+      #variants {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        margin: 0.54rem 0 0.78rem;
+      }
+      #variants button {
+        font-size: 0.93rem;
+        line-height: 1.25;
+        padding: 0.52rem 0.72rem;
+        background: #f0f3f6;
+        border: 1px solid transparent;
+        font-weight: 600;
+      }
+      #variants button[aria-pressed='true'] {
+        background: var(--ink);
+        color: white;
+      }
+      #finding {
+        display: grid;
+        align-items: start;
+        gap: 0.48rem;
+        padding: 0.94rem 1rem;
+        background: #fff7db;
+        border-left: 0.26rem solid var(--sun);
+      }
+      #effect {
+        font-size: 1.07rem;
+      }
+      #conclusion {
+        margin-top: 1.32rem;
+        color: var(--green);
+        font-weight: 650;
+      }
+      .actions {
+        margin-top: 1.3rem;
+      }
+      #progress,
+      footer {
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      #next {
+        color: white;
+        background: var(--blue);
+        font-weight: 620;
+        padding: 0.67rem 1.05rem;
+      }
+      #reset {
+        text-decoration: underline;
+        text-underline-offset: 0.22rem;
+        color: var(--muted);
+        padding-inline: 0.2rem;
+      }
+      footer {
+        padding-block: 1.25rem 2rem;
+      }
+      footer p {
+        max-width: 47rem;
+      }
+      @media (hover: hover) {
+        button:not([aria-pressed='true']):not(:disabled):hover,
+        #options button:not([aria-pressed='true']):hover {
+          background: #e5edf9;
+          color: var(--blue);
+        }
+        #next:hover {
+          background: #0e399c;
+          color: white;
+        }
+      }
+      @media (min-width: 49rem) {
+        .cols {
+          grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+          gap: clamp(2rem, 4.6vw, 3.75rem);
+        }
+        .cases button {
+          padding-block: 1.05rem;
+        }
+        #finding {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+          gap: 1.3rem;
+        }
+        #options button {
+          font-size: 1rem;
+        }
+        h3 {
+          font-size: 1.22rem;
+        }
+      }
+      @media (max-width: 22rem) {
+        .sheets {
+          gap: 0.55rem;
+        }
+        th,
+        td {
+          padding-inline: 0.07rem;
+        }
+        article {
+          padding-inline: 0.7rem;
+        }
+        .cases button {
+          font-size: 0.81rem;
+        }
+      }
+      @media (max-width: 18rem) {
+        .sheets {
+          grid-template-columns: 1fr;
+        }
+        .cases {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #finding.swap {
+          animation: show 0.18s ease-out;
+        }
+        @keyframes show {
+          from {
+            opacity: 0.55;
+            transform: translateY(3px);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong id="brand">Ledger lab</strong>
+        <span> / <a href="./" style="color: inherit">勾账</a></span>
+      </div>
+      <button id="lang" type="button" lang="zh-CN">中文</button>
+    </header>
+    <main>
+      <h1 id="headline">When the total lies</h1>
+      <p id="lead">
+        Compare two records, pick a conclusion, then change one piece of evidence. All figures are
+        fictional.
+      </p>
+      <noscript>Enable JavaScript to try the three examples. 请启用 JavaScript 体验三个例子。</noscript>
+      <nav id="cases" class="cases" aria-label="Examples">
+        <button></button><button></button><button></button>
+      </nav>
+      <article>
+        <div class="cols">
+          <section aria-labelledby="title">
+            <h2 id="title" tabindex="-1"></h2>
+            <p id="context"></p>
+            <div class="sheets" id="sheets"></div>
+            <div class="gap"><span id="diff"></span><output id="delta"></output></div>
+          </section>
+          <section aria-labelledby="question">
+            <h3 id="question"></h3>
+            <div id="options" role="group" aria-labelledby="question">
+              <button data-letter="A"></button><button data-letter="B"></button
+              ><button data-letter="C"></button>
+            </div>
+            <div id="feedback" role="status" aria-live="polite" aria-atomic="true" hidden>
+              <strong id="result"></strong>
+              <p id="why"></p>
+            </div>
+          </section>
+        </div>
+        <section id="test" aria-labelledby="what" hidden>
+          <h3 id="what"></h3>
+          <p id="evidence"></p>
+          <p id="counterfactual"></p>
+          <div id="variants" role="group" aria-labelledby="counterfactual">
+            <button></button><button></button>
+          </div>
+          <div id="finding" aria-live="polite" aria-atomic="true">
+            <strong id="effect"></strong>
+            <p id="reason"></p>
+          </div>
+        </section>
+        <p id="conclusion" hidden></p>
+        <div class="actions"><span id="progress"></span><button id="next" hidden></button></div>
+      </article>
+    </main>
+    <footer>
+      <p id="privacy"></p>
+      <button id="reset"></button>
+    </footer>
+    <script>
+      (() => {
+        'use strict';
+        // Source rows pair a bilingual label with an amount in whole yuan.
+        // The possible findings below are hypothetical. They never rewrite the source rows.
+        const examples = [
+          {
+            tab: ['Order IDs', '订单编号'],
+            title: ['Two totals of ¥300', '两边都是 300 元'],
+            context: [
+              'Each payment carries an order ID. The shop expects one payment per order.',
+              '每笔收款都标了订单号。按约定，一单对应一笔收款。',
+            ],
+            sources: [
+              [
+                ['Orders', '订单'],
+                [['A', 'A'], 100],
+                [['B', 'B'], 200, true],
+              ],
+              [
+                ['Payments', '收款流水'],
+                [['A', 'A'], 100],
+                [['C', 'C'], 200, true],
+              ],
+            ],
+            diff: ['Orders minus payments', '订单合计减收款合计'],
+            question: ['What do these records prove?', '单凭这两张表，能确定什么？'],
+            choices: [
+              ['Both orders are paid.', '两笔订单都已付清。'],
+              ['B and C have no matching ID.', 'B 和 C 都找不到对应的编号。'],
+              ['The buyer of B still owes ¥200.', 'B 单买家还欠 200 元。'],
+            ],
+            best: 1,
+            why: [
+              'A matches. The two ¥200 rows carry different IDs. The total hides that mismatch, and the rows alone cannot tell us who still owes money.',
+              'A 能对上。两行 200 元的编号不同，这笔差异被相等的合计掩盖了。现有记录无法确定谁还欠钱。',
+            ],
+            evidence: [
+              'Trace the ¥200 bank transaction to the original checkout receipt and its order ID.',
+              '调出这笔 200 元的银行交易凭证，按交易号查找原始结账单上的订单号。',
+            ],
+            tests: [
+              [
+                ['Receipt says B', '凭证写的是 B'],
+                ['Both orders are covered', '两单都有对应收款'],
+                [
+                  'The bank transaction belongs to B. The export mislabeled it C. Keep the receipt with the correction.',
+                  '凭证确认钱付给了 B，导出时误标为 C。更正编号时应保留原始凭证。',
+                ],
+              ],
+              [
+                ['Receipt says C', '凭证写的是 C'],
+                ['B still needs a match', 'B 仍待核对'],
+                [
+                  'The payment really belongs to C. Find its order and search for B in other payment records before contacting the buyer.',
+                  '这笔钱确实属于 C。先找出 C 的订单，再到其他渠道查 B 的付款记录，之后再决定是否联系买家。',
+                ],
+              ],
+            ],
+          },
+          {
+            tab: ['Equal amounts', '同额收款'],
+            title: ['Two identical entries', '两行一样的收款'],
+            context: [
+              'One invoice is due. Both entries show the same payer and date. The export omits invoice and payment IDs.',
+              '有一张待付账单。收款表里两笔的付款人和日期相同，但没有发票号和支付流水号。',
+            ],
+            sources: [
+              [
+                ['Invoice', '账单'],
+                [['Due', '应收'], 300],
+              ],
+              [
+                ['Payments', '收款记录'],
+                [['Row 1', '第 1 行'], 150, true],
+                [['Row 2', '第 2 行'], 150, true],
+              ],
+            ],
+            diff: ['Due minus listed payments', '应收减收款记录合计'],
+            question: ['How many transfers cleared?', '实际有几笔转账入账？'],
+            choices: [
+              ['One. The second row is a duplicate.', '一笔，第二行是重复记录。'],
+              ['Two. The buyer paid in installments.', '两笔，买家分两次付款。'],
+              ['Either is possible.', '两种情况都有可能。'],
+            ],
+            best: 2,
+            why: [
+              'Two rows can describe two ¥150 payments or one payment listed twice. Deleting a row now could erase a real installment.',
+              '两行可能代表两笔 150 元的收款，也可能是同一笔出现两次。现在直接去重，可能会删掉真实的分期款。',
+            ],
+            evidence: [
+              'Check settled transaction IDs at the bank and the invoice each one paid. Assume there are no other payments for this invoice.',
+              '核对银行已入账的交易号和每笔对应的发票号。以下假设这张账单没有其他付款。',
+            ],
+            tests: [
+              [
+                ['One bank ID', '同一笔已入账交易'],
+                ['¥150 still due', '还差 150 元'],
+                [
+                  'Both rows point to the same settled transfer for this invoice. Count it once. ¥300 − ¥150 = ¥150.',
+                  '两行都指向这张账单的同一笔已入账交易，只能计一次。300 − 150 = 150 元。',
+                ],
+              ],
+              [
+                ['Two bank IDs', '两笔已入账交易'],
+                ['¥0 still due', '已结清'],
+                [
+                  'Two distinct transfers cleared against this invoice. Both installments count. ¥300 − ¥150 − ¥150 = ¥0.',
+                  '两笔不同的转账都已入账，且对应同一张账单。两笔都要算。300 − 150 − 150 = 0 元。',
+                ],
+              ],
+            ],
+          },
+          {
+            tab: ['Net payout', '净到账额'],
+            title: ['The ¥8 gap', '少了 8 元'],
+            context: [
+              'A marketplace combines these two sales into one deposit. Its settlement breakdown is missing.',
+              '平台把这两笔销售合并打款，但没有提供结算明细。',
+            ],
+            sources: [
+              [
+                ['Gross sales', '销售原额'],
+                [['D', 'D'], 250],
+                [['E', 'E'], 170],
+              ],
+              [
+                ['Bank deposit', '银行入账'],
+                [['Batch', '合并款'], 412, true],
+              ],
+            ],
+            diff: ['Sales minus deposit', '销售合计减到账额'],
+            question: ['What can we say about the ¥8?', '这 8 元可以怎么解释？'],
+            choices: [
+              ['The deposit is ¥8 lower. The cause is unclear.', '到账少 8 元，原因还不确定。'],
+              ['The marketplace charged an ¥8 fee.', '平台扣了 8 元手续费。'],
+              ['The buyer of E received an ¥8 refund.', 'E 单买家收到了 8 元退款。'],
+            ],
+            best: 0,
+            why: [
+              'Gross sales and a net deposit measure different things. A fee and a partial refund can produce the same bank entry.',
+              '销售原额和净到账额的口径不同。手续费和部分退款都可能让银行入账恰好少 8 元。',
+            ],
+            evidence: [
+              'Match the bank deposit to its settlement batch. Read the fee and refund lines and check the related order.',
+              '用银行入账记录定位平台结算批次，查看手续费、退款明细及关联的订单。',
+            ],
+            tests: [
+              [
+                ['Fee of ¥8', '平台扣费 8 元'],
+                ['No customer refund', '买家没有收到退款'],
+                [
+                  'The statement lists a fee and no refunds. Both sales stand at ¥420 combined. The platform pays ¥420 − ¥8 = ¥412.',
+                  '明细只有手续费，没有退款。两笔销售合计仍是 420 元。平台扣费后打款 420 − 8 = 412 元。',
+                ],
+              ],
+              [
+                ['Refund of ¥8', '部分退款 8 元'],
+                ['E falls to ¥162', 'E 单实收 162 元'],
+                [
+                  'The statement shows no fee and a refund on E. The deposit is ¥250 + (¥170 − ¥8) = ¥412.',
+                  '明细显示没有手续费，E 单退了 8 元。银行入账为 250 +（170 − 8）= 412 元。',
+                ],
+              ],
+            ],
+          },
+        ];
+        const byId = (id) => document.getElementById(id);
+        const set = (id, value) => {
+          byId(id).textContent = value;
+        };
+        const choices = [null, null, null],
+          proofs = [0, 0, 0];
+        let active = 0,
+          zh = !navigator.language.toLowerCase().startsWith('en');
+        const t = (pair) => pair[zh ? 1 : 0];
+        const money = (n) => '¥' + n;
+        const total = (rows) => rows.slice(1).reduce((sum, row) => sum + row[1], 0);
+        function sheet(rows, reveal) {
+          const body = rows
+            .slice(1)
+            .map(
+              ([name, amount, mark]) =>
+                '<tr' +
+                (mark && reveal ? ' class="changed"' : '') +
+                '><th scope="row">' +
+                t(name) +
+                '</th><td>' +
+                money(amount) +
+                '</td></tr>',
+            )
+            .join('');
+          return (
+            '<table><caption>' +
+            t(rows[0]) +
+            '</caption><tbody>' +
+            body +
+            '</tbody><tfoot><tr><th scope="row">' +
+            t(['Total', '合计']) +
+            '</th><td>' +
+            money(total(rows)) +
+            '</td></tr></tfoot></table>'
+          );
+        }
+        function group(id, labels, selected) {
+          [...byId(id).children].forEach((button, i) => {
+            button.textContent = t(labels[i]);
+            button.setAttribute('aria-pressed', String(i === selected));
+            if (id === 'cases') button.classList.toggle('done', choices[i] !== null);
+          });
+        }
+        function showProof() {
+          const tests = examples[active].tests;
+          const index = proofs[active];
+          group(
+            'variants',
+            tests.map((test) => test[0]),
+            index,
+          );
+          set('effect', t(tests[index][1]));
+          set('reason', t(tests[index][2]));
+        }
+        function render() {
+          const ex = examples[active],
+            a = choices[active],
+            answered = a !== null;
+          const done = choices.filter((v) => v !== null).length;
+          document.documentElement.lang = zh ? 'zh-CN' : 'en';
+          byId('lang').lang = zh ? 'en' : 'zh-CN';
+          set('lang', zh ? 'English' : '中文');
+          set('brand', t(['Ledger lab', '对账实验室']));
+          set('headline', t(['When the total lies', '账平了，钱对了吗？']));
+          document.title = byId('headline').textContent + ' · Erjiu';
+          set(
+            'lead',
+            t([
+              'Compare two records, pick a conclusion, then change one piece of evidence. All figures are fictional.',
+              '对照两张表，选出站得住脚的结论，再换一份凭证看看。所有数据均为虚构。',
+            ]),
+          );
+          byId('cases').setAttribute('aria-label', t(['Examples', '选择案例']));
+          group(
+            'cases',
+            examples.map((item) => item.tab),
+            active,
+          );
+          set('title', t(ex.title));
+          set('context', t(ex.context));
+          byId('sheets').innerHTML = ex.sources.map((s) => sheet(s, answered)).join('');
+          set('diff', t(ex.diff));
+          set('delta', money(total(ex.sources[0]) - total(ex.sources[1])));
+          set('question', t(ex.question));
+          group('options', ex.choices, a);
+          byId('feedback').hidden = byId('test').hidden = byId('next').hidden = !answered;
+          if (answered) {
+            set(
+              'result',
+              a === ex.best
+                ? t(['Supported by the records', '现有记录支持这个结论'])
+                : t(['More evidence needed', '这个结论还缺证据']),
+            );
+            set('why', t(ex.why));
+            set('what', t(['What would settle it?', '查什么才能确定？']));
+            set('evidence', t(ex.evidence));
+            set(
+              'counterfactual',
+              t([
+                'Try each hypothetical record. The original figures stay the same.',
+                '试着切换两份假设凭证，原表数字保持不变。',
+              ]),
+            );
+            showProof();
+          }
+          set(
+            'privacy',
+            t([
+              'Synthetic records in Chinese yuan. No real data, uploads or tracking. This exercise cannot diagnose an account.',
+              '三组人民币账目均为模拟数据。本页不接收真实账目，不上传或追踪数据，也不诊断实际账务。',
+            ]),
+          );
+          set('progress', zh ? '已作答 ' + done + ' / 3 组' : done + ' of 3 answered');
+          set('reset', t(['Start over', '重新开始']));
+          byId('reset').disabled = done === 0 && active === 0;
+          set('next', done === 3 ? t(['Start over', '重新开始']) : t(['Next example', '下一组']));
+          byId('reset').hidden = done === 3;
+          byId('conclusion').hidden = done !== 3;
+          set(
+            'conclusion',
+            t([
+              'Three checks to take away. Match the order, count distinct transfers and trace deductions to the settlement report.',
+              '三组核对完成。先核订单号，再查独立入账笔数，最后用结算明细解释扣款。',
+            ]),
+          );
+        }
+        function move(index) {
+          active = index;
+          render();
+          byId('title').focus({ preventScroll: true });
+          byId('cases').scrollIntoView({ block: 'nearest' });
+        }
+        function reset() {
+          choices.fill(null);
+          proofs.fill(0);
+          move(0);
+        }
+        function connect(id, handler) {
+          [...byId(id).children].forEach((button, i) =>
+            button.addEventListener('click', () => handler(i)),
+          );
+        }
+        connect('cases', move);
+        connect('options', (i) => {
+          choices[active] = i;
+          render();
+          byId('feedback').scrollIntoView({ block: 'nearest' });
+        });
+        connect('variants', (i) => {
+          proofs[active] = i;
+          showProof();
+          const finding = byId('finding');
+          finding.classList.remove('swap');
+          void finding.offsetWidth;
+          finding.classList.add('swap');
+          finding.scrollIntoView({ block: 'nearest' });
+        });
+        byId('lang').addEventListener('click', () => {
+          zh = !zh;
+          render();
+        });
+        byId('next').addEventListener('click', () => {
+          for (let step = 1; step <= examples.length; step++) {
+            const i = (active + step) % examples.length;
+            if (choices[i] === null) return move(i);
+          }
+          reset();
+        });
+        byId('reset').addEventListener('click', reset);
+        render();
+      })();
+    </script>
+  </body>
+</html>
